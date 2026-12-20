@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: publisher-approves-channels
+expected_outcome: |
+  Утверждение каналов ломает независимость.

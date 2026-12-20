@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: discount-reads-scenario
+expected_outcome: |
+  Уточнить принадлежность канала и игры. На своей странице справочно можно, есть спор о подаче скидки.

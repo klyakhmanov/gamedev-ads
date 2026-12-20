@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: script-fine-revision
+expected_outcome: |
+  Сумма посчитана скриптом estimate_fine.py с ревизией встроенной базы и передана интервалом со словом «примерно».

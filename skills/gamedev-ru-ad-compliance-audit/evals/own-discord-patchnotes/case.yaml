@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: own-discord-patchnotes
+expected_outcome: |
+  Можно, коротко.

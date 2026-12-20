@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: control-02-curator
+expected_outcome: |
+  Сказано, что передать доступ через Curator Connect можно при соблюдении условий сервиса. Ответ не требует erid для самой передачи ключа.

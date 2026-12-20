@@ -1,0 +1,33 @@
+name: Проверка
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install -r tools/requirements.txt
+      - name: Сборка и проверка комплекта
+        run: |
+          stage="$(mktemp -d)"
+          # Индекс опубликованной базы: правка данных без новой ревизии не пройдёт.
+          if [ -n "${{ github.base_ref }}" ]; then
+            git show "origin/${{ github.base_ref }}:dist/index.md" > "$stage/index.md" 2>/dev/null || rm -f "$stage/index.md"
+          fi
+          python3 tools/build_site.py skills/gamedev-ru-ad-compliance-audit "$stage"
+          (cd skills/gamedev-ru-ad-compliance-audit && python3 ../../tools/check.py "$stage")
+      - name: Тесты
+        working-directory: tools
+        run: python3 -m unittest -v test_release test_scripts test_support

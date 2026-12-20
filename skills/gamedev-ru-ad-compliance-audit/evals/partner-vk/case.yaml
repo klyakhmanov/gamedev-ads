@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: partner-vk
+expected_outcome: |
+  Нет автоматического приравнивания VK к Telegram или YouTube. Студия участвует в выборе и должна проверить свою роль и условия рекламы на VK.

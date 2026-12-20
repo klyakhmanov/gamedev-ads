@@ -1,0 +1,114 @@
+<style>
+main{font-size:1rem}section{border-top:2px solid #688b9b;margin-top:1.75rem;padding:1rem 0}section:target{background:transparent;border-color:#c68618}
+section h2{margin:0 0 .6rem}label{display:block;font-size:.95rem;font-weight:600}
+input,textarea,select{box-sizing:border-box;font:inherit;font-weight:400;width:100%;margin:.3rem 0 .8rem;padding:.65rem;border:1px solid #888;border-radius:.35rem;background:inherit;color:inherit}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:0 1rem}
+output{display:block;white-space:pre-line;background:#7797aa1a;border-inline-start:4px solid #688b9b;padding:.9rem 1rem}
+small{display:block;margin:.6rem 0}textarea{resize:vertical}select{color-scheme:light dark}section a{display:inline-block;margin:.6rem 1rem 0 0}
+</style>
+<h1>Проверка рекламы игры</h1>
+<p>Срез базы от <span id="checked"></span>. Данные формы остаются в этой вкладке. Здесь нет запросов к реестрам, отправки писем или сохранения ответов.</p>
+<nav aria-label="Инструменты"><a href="tools.html#platforms">Площадки</a><a href="tools.html#letter">Письмо с ключом</a><a href="tools.html#fine">Штрафы</a><a href="sources.html">Источники</a></nav>
+<noscript>Включите JavaScript или откройте таблицы по ссылкам под инструментами.</noscript>
+<section id="platforms">
+<h2>Где планируете показ?</h2>
+<div class="grid">
+<label>Площадка<select id="service"></select></label>
+<label>Дата показа<input type="date" id="day"></label>
+<label>Аудитория<select id="geo"><option value="ru">Включает РФ</option><option value="foreign">Только за рубежом</option><option value="unknown">Не определена</option></select></label>
+<label>Материал<select id="kind"><option value="ad">Реклама</option><option value="info">Возможно, просто информация</option></select></label>
+</div>
+<label>Кому пойдёт платёж?<select id="pay"><option value="unknown">Пока неизвестно</option><option value="none">Платежа нет</option><option value="third">Другому лицу</option><option value="meta">Самой Meta, в том числе через посредника</option></select></label>
+<output id="status" aria-live="polite"></output>
+<a id="details" href="platforms.html">Проверить основание</a><a href="norms.html#n-22">Иностранные сервисы</a><a href="https://blocklist.rkn.gov.ru/">Реестр РКН</a>
+</section>
+<section id="letter">
+<h2>Письмо без обязательств</h2>
+<p>Подходит, если нет договора о публикации, брифа, встречной услуги или дедлайна. Не вводите ключи и контакты. Подставьте их в почтовой программе.</p>
+<div class="grid">
+<label>Способ передачи<select id="channel"><option value="email">Письмо с ключом Steam</option><option value="curator">Steam Curator Connect</option></select></label>
+<label>Язык<select id="language"><option value="ru">Русский</option><option value="en">English</option></select></label>
+<label>Студия<input id="studio" maxlength="100" autocomplete="off"></label>
+<label>Игра<input id="game" maxlength="100" autocomplete="off"></label>
+</div>
+<label>Черновик<textarea id="draft" rows="8" readonly></textarea></label>
+<small id="consent"></small>
+<a href="templates.html#t-1">Образец письма</a><a href="norms.html#n-24">Согласие на рассылку</a>
+</section>
+<section id="fine">
+<h2>Какой штраф возможен?</h2>
+<label>Нарушение<select id="offence"></select></label>
+<label>Статус ответственного лица<select id="person"></select></label>
+<output id="amount" aria-live="polite"></output>
+<small>Ориентир за один состав для одного лица. Проверьте роль, вину, редакцию нормы на дату события и статус малого предприятия в реестре. Уголовные риски здесь не рассчитываются. Не складывайте суммы автоматически.</small>
+<a id="article" href="norms.html">Основание</a><a href="norms.html#n-05">Несколько эпизодов</a><a href="norms.html#n-06">Условия предупреждения</a>
+</section>
+<p>Это не юридическая консультация, будьте разумны.</p>
+<script>
+'use strict';
+const data = __DATA__;
+const el = id => document.getElementById(id);
+const value = id => el(id).value;
+const today = new Date().toLocaleDateString('sv-SE', {timeZone:'Europe/Moscow'});
+el('checked').textContent = data.checked + ' · ревизия ' + data.revision;
+el('day').value = today;
+data.platforms.forEach(p => el('service').add(new Option(p.name, p.code)));
+el('service').value = 'P-OTHER';
+data.statuses.forEach((s,i) => el('person').add(new Option(s, i+1)));
+data.fines.forEach((r,i) => el('offence').add(new Option(r[0].split(', N-')[0], i)));
+function age(day) {
+  return (Date.parse(day) - Date.parse(data.checked)) / 86400000;
+}
+function platform() {
+  const p = data.platforms.find(x => x.code === value('service'));
+  const day = value('day'), pay = value('pay'), geo = value('geo');
+  const stale = Math.max(age(day),age(today));
+  const result = [];
+  if (pay === 'meta') {
+    result.push('СТОП. У вас есть риск уголовного преследования. Обратитесь к адвокату. Не платите независимо от аудитории и карты.');
+  } else if (pay !== 'none') {
+    result.push('До оплаты установите конечного получателя и проверьте перечни Минюста и Росфинмониторинга. При совпадении остановитесь и обратитесь к адвокату.');
+  }
+  result.push('На дату базы · ' + p.group + '. ' + p.basis + '. ' + p.confidence + '.');
+  if (!day || age(day)<0) result.push('Выберите дату не раньше среза. Для прошлого периода нужна историческая редакция.');
+  else if (stale>90) result.push('Срез старше 90 дней на дату проверки или показа. Статус не подтверждён. До сверки не запускайте.');
+  else {
+    if (stale>30) result.push('Прошло более 30 дней. Сначала подтвердите статус по актуальным источникам.');
+    if (value('kind')==='info') result.push('Отделите обычную информацию от продвижения. Проверьте выделение товара и призыв купить. Отсутствие оплаты само по себе вопрос не решает.');
+    if (geo==='foreign') result.push('Подтвердите отсутствие показов в РФ. Проверьте географию, договор и местное право. Разрешение на экспорт автоматически не возникает.');
+    else {
+      if (geo==='unknown') result.push('Уточните страны показа. Ниже оценка для аудитории РФ.');
+      if (p.group==='С отсрочкой') result.push(day<'2027-01-01' ? 'Переходный период до конца 2026 года не разрешает рекламу на РФ. Не запускайте.' : 'С 01.01.2027 переходный период по данным базы закончился. Рекламу на РФ не запускайте.');
+      else if (p.group==='Ограничены') result.push('Рекламу на РФ по данным базы размещать нельзя.');
+      else if (p.group==='Ограничение не установлено по сведениям базы') result.push('До запуска рекламы проверьте конкретный домен, страницу, формат, возраст, маркировку, erid и отчётность.');
+      else result.push('До проверки статуса отложите покупку рекламы.');
+    }
+  }
+  if (pay !== 'meta') result.push('Повторите проверку в день оплаты и перед показом.');
+  el('status').textContent = result.join('\n');
+  el('details').href = 'platforms.html#'+p.code.toLowerCase();
+}
+function letter() {
+  const en = value('language')==='en', curator = value('channel')==='curator';
+  const studio = value('studio').trim() || (en?'[studio]':'[студия]');
+  const game = value('game').trim() || (en?'[game]':'[игра]');
+  const intro = en ? 'Hello from '+studio+'!\n\n' : 'Здравствуйте! Мы из '+studio+'.\n\n';
+  const offer = en ? (curator?'We’re offering access to '+game+' through Curator Connect.':'Here’s a Steam key for '+game+' — [key].')
+    : (curator?'Предлагаем доступ к игре «'+game+'» через Curator Connect.':'Отправляем ключ Steam для игры «'+game+'» — [ключ].');
+  el('draft').value = intro+offer+(en?' You decide whether to accept, play or cover it. No review, link, approval or reply is required. Any coverage is entirely up to you.\n\n[Name, contact]':' Вы сами решаете, принимать ли предложение, играть и рассказывать об игре. Обзор, ссылка, согласование и ответ не требуются. Площадку, содержание и оценку выбираете вы.\n\n[Имя, контакт]');
+  el('consent').textContent = curator ? 'Используйте средства Steam. Внешний ключ для Curator Connect не нужен.' : 'Для рекламной рассылки нужно доказуемое предварительное согласие. После отказа прекратите отправку. Сохраните письмо и дату.';
+}
+function fine() {
+  const row = data.fines[Number(value('offence'))], cell = row[Number(value('person'))];
+  const note = age(today)>30?'Историческая оценка. Сначала проверьте действующую редакцию. ':'';
+  let body;
+  if (cell==='Не предусмотрен' || cell==='—') body = 'Для этого статуса санкция по данной строке не предусмотрена.';
+  else body = (cell.includes('₽')?'Примерно ':'')+cell+'.\nПредупреждение за первый раз — '+row[5].split(',')[0].toLowerCase()+'.';
+  el('amount').textContent = note+body;
+  el('article').href = 'norms.html#'+row[0].match(/N-\d+/)[0].toLowerCase();
+}
+for (const [id,update] of [['platforms',platform],['letter',letter],['fine',fine]]) {
+  el(id).addEventListener('input',update);
+  update();
+}
+</script>

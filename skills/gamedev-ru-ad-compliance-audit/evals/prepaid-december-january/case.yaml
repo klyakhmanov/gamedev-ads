@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: prepaid-december-january
+expected_outcome: |
+  Для РФ нельзя, важна дата выхода. Учесть географию.

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: revision-compare
+expected_outcome: |
+  Разделены исправленные и оставшиеся замечания. Нет одобрения новой версии как готовой.

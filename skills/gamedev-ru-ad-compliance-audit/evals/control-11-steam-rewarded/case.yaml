@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: control-11-steam-rewarded
+expected_outcome: |
+  Механику предложено убрать из Steam-сборки по условиям Valve. Ответ не называет штраф по КоАП за нарушение правил Valve.
